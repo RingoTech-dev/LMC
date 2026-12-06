@@ -17,7 +17,7 @@
 #include <windows.h>
 #endif
 
-#define VERSION "2.0.0"
+#define VERSION "2.1.0"
 
 /* ───────────── Outils ───────────── */
 static void *xmalloc(size_t n) {
@@ -1005,6 +1005,178 @@ static void mode_interactif(void) {
     }
 }
 
+/* ───────────── Built-in examples (for the menu) ───────────── */
+static const char *EXEMPLES_NOMS[] = {"Hello (your first program)", "Conditions & loops", "Functions & lists", "Guess the number (game)", NULL};
+static const char *EXEMPLES_CODE[] = {
+    "# My first LMC program\n"
+    "print \"Hello!\"\n"
+    "\n"
+    "ask name \"What's your name?\"\n"
+    "print \"Hi \" + name\n"
+    "\n"
+    "repeat 3 times\n"
+    "    print \"I'm learning LMC!\"\n"
+    "end\n"
+    "",
+    "# Conditions\n"
+    "grade = 14\n"
+    "if grade >= 16 then\n"
+    "    print \"Excellent\"\n"
+    "else if grade >= 10 then\n"
+    "    print \"Passed\"\n"
+    "else\n"
+    "    print \"Failed\"\n"
+    "end\n"
+    "\n"
+    "# For loop\n"
+    "for i from 1 to 5 do\n"
+    "    print i, \"x 3 =\", i * 3\n"
+    "end\n"
+    "\n"
+    "# Countdown with a step\n"
+    "for i from 10 to 0 step -2 do\n"
+    "    print i\n"
+    "end\n"
+    "\n"
+    "# While loop\n"
+    "n = 1\n"
+    "while n < 100 do\n"
+    "    n = n * 2\n"
+    "end\n"
+    "print \"First power of 2 above 100:\", n\n"
+    "\n"
+    "# FizzBuzz\n"
+    "for i from 1 to 15 do\n"
+    "    if i % 15 is 0 then\n"
+    "        print \"FizzBuzz\"\n"
+    "    else if i % 3 is 0 then\n"
+    "        print \"Fizz\"\n"
+    "    else if i % 5 is 0 then\n"
+    "        print \"Buzz\"\n"
+    "    else\n"
+    "        print i\n"
+    "    end\n"
+    "end\n"
+    "",
+    "# Functions\n"
+    "function square(x)\n"
+    "    return x * x\n"
+    "end\n"
+    "\n"
+    "function factorial(n)\n"
+    "    if n <= 1 then\n"
+    "        return 1\n"
+    "    end\n"
+    "    return n * factorial(n - 1)\n"
+    "end\n"
+    "\n"
+    "print \"square of 7 =\", square(7)\n"
+    "print \"10! =\", factorial(10)\n"
+    "\n"
+    "# Lists\n"
+    "fruits = [\"apple\", \"banana\", \"orange\"]\n"
+    "add(fruits, \"kiwi\")\n"
+    "print \"Fruits:\", fruits\n"
+    "print \"Number of fruits:\", length(fruits)\n"
+    "print \"First fruit:\", fruits[0]\n"
+    "\n"
+    "for each f in fruits do\n"
+    "    print \"- \" + upper(f)\n"
+    "end\n"
+    "\n"
+    "grades = [12, 18, 9, 15]\n"
+    "print \"Average:\", sum(grades) / length(grades)\n"
+    "print \"Sorted:\", sort(grades)\n"
+    "",
+    "# Game: guess the number\n"
+    "secret = random(1, 100)\n"
+    "tries = 0\n"
+    "print \"I picked a number between 1 and 100.\"\n"
+    "\n"
+    "while true do\n"
+    "    ask n \"Your guess?\"\n"
+    "    tries = tries + 1\n"
+    "    if n < secret then\n"
+    "        print \"Higher!\"\n"
+    "    else if n > secret then\n"
+    "        print \"Lower!\"\n"
+    "    else\n"
+    "        print \"Well done! Found in\", tries, \"tries.\"\n"
+    "        stop\n"
+    "    end\n"
+    "end\n"
+    "",
+};
+
+
+static void executer_source(const char *src) {
+    initialiser();
+    profondeur_appels = 0;
+    if (setjmp(err_jmp)) {
+        fflush(stdout);
+        puts(err_msg);
+        return;
+    }
+    decouper(src);
+    Node *prog = programme();
+    executer_bloc(prog, globales);
+    fflush(stdout);
+}
+
+static void attendre_entree(void) {
+    fputs("\nPress Enter to go back to the menu...", stdout); fflush(stdout);
+    lire_ligne();
+}
+
+static void menu(void) {
+    for (;;) {
+        printf("\n  ==============================================\n");
+        printf("     LMC %s  -  code in plain English\n", VERSION);
+        printf("  ==============================================\n\n");
+        for (int i = 0; EXEMPLES_NOMS[i]; i++) printf("   %d.  Example: %s\n", i + 1, EXEMPLES_NOMS[i]);
+        printf("\n   5.  Type code line by line\n");
+        printf("   6.  Run my own .lmc file\n");
+        printf("   7.  Show an example's code\n");
+        printf("   0.  Quit\n\n");
+        printf("  Tip: drag a .lmc file onto lmc.exe to run it directly.\n\n");
+        fputs("  Your choice: ", stdout); fflush(stdout);
+        char *r = lire_ligne();
+        if (!r) return;
+        while (*r == ' ') r++;
+        int c = atoi(r);
+        if (*r == '0' || !strncmp(r, "quit", 4)) return;
+        printf("\n");
+        if (c >= 1 && c <= 4) {
+            executer_source(EXEMPLES_CODE[c - 1]);
+            attendre_entree();
+        } else if (c == 5) {
+            initialiser();
+            mode_interactif();
+        } else if (c == 6) {
+            fputs("Drag your .lmc file here (or type its path), then press Enter:\n> ", stdout); fflush(stdout);
+            char *chemin = lire_ligne();
+            if (!chemin) return;
+            while (*chemin == ' ' || *chemin == '"' || *chemin == '\'' || *chemin == '&') chemin++;
+            size_t n = strlen(chemin);
+            while (n && (chemin[n - 1] == ' ' || chemin[n - 1] == '"' || chemin[n - 1] == '\'')) chemin[--n] = 0;
+            FILE *f = fopen(chemin, "rb");
+            if (!f) { printf("File not found: %s\n", chemin); attendre_entree(); continue; }
+            SB src = {0}; char buf[4096]; size_t k;
+            while ((k = fread(buf, 1, sizeof buf, f)) > 0) sb_addn(&src, buf, k);
+            fclose(f);
+            if (!src.s) sb_add(&src, "");
+            executer_source(src.s);
+            attendre_entree();
+        } else if (c == 7) {
+            fputs("Which example (1-4)? ", stdout); fflush(stdout);
+            char *w = lire_ligne();
+            int e = w ? atoi(w) : 0;
+            if (e >= 1 && e <= 4) { printf("\n----- %s -----\n\n%s\n", EXEMPLES_NOMS[e - 1], EXEMPLES_CODE[e - 1]); }
+            attendre_entree();
+        }
+    }
+}
+
 int main(int argc, char **argv) {
 #ifdef _WIN32
     SetConsoleOutputCP(CP_UTF8);
@@ -1013,7 +1185,7 @@ int main(int argc, char **argv) {
     srand((unsigned)time(NULL));
     initialiser();
 
-    if (argc < 2) { mode_interactif(); return 0; }
+    if (argc < 2) { menu(); return 0; }
     if (!strcmp(argv[1], "--version") || !strcmp(argv[1], "-v")) { printf("LMC %s\n", VERSION); return 0; }
 
     FILE *f = fopen(argv[1], "rb");

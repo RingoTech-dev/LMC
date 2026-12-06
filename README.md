@@ -11,21 +11,26 @@ repeat 3 times
 end
 ```
 
-## Run it
+## ⬇️ Download
 
-**Option 1 — standalone (no Python):** compile `lmc.c` once (or download `lmc.exe` from the **Actions** tab):
-```
-gcc -O2 -o lmc lmc.c -lm
-lmc examples/hello.lmc
-```
+### 👉 [**Download lmc.exe**](https://github.com/RingoTech-dev/LMC/releases/latest/download/lmc.exe) (Windows)
 
-**Option 2 — with Python 3:**
-```
-python lmc.py examples/hello.lmc
-```
+One file. No install. No Python. Just **double-click** it.
 
-Run `lmc` (or `python lmc.py`) with no file to type code line by line.
-On Windows you can also drag a `.lmc` file onto `lmc.exe`.
+1. Click the link above to download **lmc.exe**
+2. Double-click **lmc.exe**: a menu opens
+3. Try the built-in examples, type code line by line, or run your own `.lmc` file
+
+> Windows may show a blue "Windows protected your PC" screen the first time.
+> Click **More info → Run anyway**. LMC is open source: you can read every line in `lmc.c`.
+
+**Write your own program:** open Notepad, write `print "Hello!"`, save it as `hello.lmc`, then drag `hello.lmc` onto `lmc.exe`.
+
+| Other downloads | |
+|---|---|
+| [VS Code extension (lmc-vscode.vsix)](https://github.com/RingoTech-dev/LMC/releases/latest/download/lmc-vscode.vsix) | Colors, snippets and a ▶ Run button. lmc.exe is included. Install with **Extensions → ··· → Install from VSIX...** |
+| [Linux](https://github.com/RingoTech-dev/LMC/releases/latest/download/lmc-linux) / [macOS](https://github.com/RingoTech-dev/LMC/releases/latest/download/lmc-macos) | Run `chmod +x` on the file, then `./lmc-linux hello.lmc` |
+| [All releases](https://github.com/RingoTech-dev/LMC/releases) | |
 
 ## The whole language on one page
 
@@ -68,10 +73,13 @@ Error line 7: missing 'end' to close the block
 - `examples/functions_lists.lmc` — functions and lists
 - `examples/guess.lmc` — guess-the-number game
 
-## VS Code
+## For developers
 
-The `vscode/` folder has an extension (colors + ▶ run button). Install `lmc-2.0.0.vsix` with
-**Extensions → ··· → Install from VSIX...**
+LMC is a single C file. Build it yourself with any C compiler:
+```
+gcc -O2 -o lmc lmc.c -lm
+```
+There is also a Python version: `python lmc.py hello.lmc`.
 
 ## License
 
