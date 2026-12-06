@@ -17,7 +17,7 @@
 #include <windows.h>
 #endif
 
-#define VERSION "2.1.0"
+#define VERSION "2.2.0"
 
 /* ───────────── Outils ───────────── */
 static void *xmalloc(size_t n) {
@@ -95,7 +95,7 @@ static const char *MOTS_CLES[] = {
     "print", "write", "ask", "if", "then", "else", "end", "while",
     "do", "for", "each", "in", "from", "to", "step", "function", "return",
     "and", "or", "not", "true", "false", "nothing", "stop", "continue", "is",
-    "repeat", "times", NULL
+    "repeat", "times", "every", "frame", NULL
 };
 static int est_mot_cle(const char *s) {
     for (int i = 0; MOTS_CLES[i]; i++) if (!strcmp(MOTS_CLES[i], s)) return 1;
@@ -167,7 +167,7 @@ static void decouper(const char *src) {
 
 /* ───────────── Arbre du programme ───────────── */
 enum {
-    N_BLOC, N_AFFICHER, N_DEMANDER, N_SI, N_TANTQUE, N_POUR, N_POURCHAQUE, N_REPETER,
+    N_BLOC, N_AFFICHER, N_DEMANDER, N_SI, N_TANTQUE, N_POUR, N_POURCHAQUE, N_REPETER, N_IMAGE,
     N_FONCTION, N_RETOURNER, N_ARRETER, N_CONTINUER, N_AFFECTER, N_AFFECTER_INDEX, N_EXPR,
     N_NOMBRE, N_TEXTE, N_VRAI, N_FAUX, N_RIEN, N_VAR, N_LISTE, N_BINAIRE, N_MOINS, N_NON,
     N_ET, N_OU, N_APPEL, N_INDEX
@@ -254,6 +254,12 @@ static Node *instruction(void) {
         avancer();
         Node *n = noeud(N_TANTQUE, l);
         n->a = expression(); attendre_mot("do");
+        n->b = bloc("end", NULL); avancer();
+        return n;
+    }
+    if (mot("every")) {
+        avancer(); attendre_mot("frame"); attendre_mot("do");
+        Node *n = noeud(N_IMAGE, l);
         n->b = bloc("end", NULL); avancer();
         return n;
     }
@@ -560,6 +566,170 @@ static const char *utf8_aller(const char *s, int i) {
 }
 static int utf8_taille_car(const char *s) { int n = 1; while (s[n] && !est_debut_car((unsigned char)s[n])) n++; return n; }
 
+/* ───────────── Games: window, shapes, keyboard, mouse ───────────── */
+#ifndef _WIN32
+typedef unsigned int COLORREF;
+#define RGB(r, g, b) ((COLORREF)(((unsigned)(r)) | ((unsigned)(g) << 8) | ((unsigned)(b) << 16)))
+#endif
+
+static int g_open, g_closed, g_w, g_h, g_mx, g_my, g_click_frame;
+#ifdef _WIN32
+static int g_click;
+#endif
+static COLORREF g_bg = RGB(0, 0, 0);
+
+static const struct { const char *nom; int r, g, b; } COULEURS[] = {
+    {"black", 0, 0, 0}, {"white", 255, 255, 255}, {"red", 230, 40, 50}, {"green", 40, 180, 70},
+    {"blue", 40, 100, 230}, {"yellow", 250, 220, 40}, {"orange", 255, 140, 20}, {"purple", 150, 60, 200},
+    {"pink", 255, 120, 180}, {"gray", 128, 128, 128}, {"grey", 128, 128, 128}, {"navy", 15, 20, 60},
+    {"sky", 120, 190, 255}, {"brown", 130, 80, 40}, {"lime", 150, 240, 60}, {"gold", 255, 200, 50},
+    {"cyan", 40, 220, 230}, {"dark", 25, 25, 35}, {NULL, 0, 0, 0}
+};
+
+static COLORREF couleur(const char *s, int ligne) {
+    if (s[0] == '#' && strlen(s) == 7) {
+        unsigned v = (unsigned)strtoul(s + 1, NULL, 16);
+        return RGB((v >> 16) & 255, (v >> 8) & 255, v & 255);
+    }
+    char low[32]; size_t i = 0;
+    for (; s[i] && i < 31; i++) low[i] = (char)tolower((unsigned char)s[i]);
+    low[i] = 0;
+    for (int k = 0; COULEURS[k].nom; k++)
+        if (!strcmp(COULEURS[k].nom, low)) return RGB(COULEURS[k].r, COULEURS[k].g, COULEURS[k].b);
+    erreur(ligne, "unknown color '%s' (try red, blue, green, yellow, white, black, orange, pink, purple, gold, navy, sky, or \"#ff8800\")", s);
+    return 0;
+}
+
+#ifdef _WIN32
+static HWND g_hwnd;
+static HDC g_mem;
+static DWORD g_last;
+
+static LRESULT CALLBACK gfx_proc(HWND h, UINT m, WPARAM w, LPARAM l) {
+    switch (m) {
+    case WM_CLOSE: g_closed = 1; DestroyWindow(h); return 0;
+    case WM_DESTROY: g_closed = 1; return 0;
+    case WM_MOUSEMOVE: g_mx = (short)LOWORD(l); g_my = (short)HIWORD(l); return 0;
+    case WM_LBUTTONDOWN: g_click = 1; return 0;
+    case WM_PAINT: {
+        PAINTSTRUCT ps; HDC dc = BeginPaint(h, &ps);
+        BitBlt(dc, 0, 0, g_w, g_h, g_mem, 0, 0, SRCCOPY);
+        EndPaint(h, &ps);
+        return 0;
+    }
+    }
+    return DefWindowProcW(h, m, w, l);
+}
+static void gfx_pump(void) {
+    MSG msg;
+    while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE)) { TranslateMessage(&msg); DispatchMessageW(&msg); }
+}
+static void gfx_clear(COLORREF c) {
+    HBRUSH b = CreateSolidBrush(c); RECT r = {0, 0, g_w, g_h};
+    FillRect(g_mem, &r, b); DeleteObject(b);
+}
+static void gfx_window(int w, int h, const char *titre) {
+    DWORD style = (WS_OVERLAPPEDWINDOW & ~WS_THICKFRAME & ~WS_MAXIMIZEBOX) | WS_VISIBLE;
+    WNDCLASSW wc; memset(&wc, 0, sizeof wc);
+    wc.lpfnWndProc = gfx_proc; wc.hInstance = GetModuleHandleW(NULL);
+    wc.lpszClassName = L"LMCGameWindow"; wc.hCursor = LoadCursor(NULL, IDC_ARROW);
+    RegisterClassW(&wc);
+    RECT r = {0, 0, w, h}; AdjustWindowRect(&r, style, FALSE);
+    wchar_t wt[256]; MultiByteToWideChar(CP_UTF8, 0, titre, -1, wt, 256);
+    g_hwnd = CreateWindowW(L"LMCGameWindow", wt, style, CW_USEDEFAULT, CW_USEDEFAULT,
+                           r.right - r.left, r.bottom - r.top, NULL, NULL, wc.hInstance, NULL);
+    HDC dc = GetDC(g_hwnd);
+    g_mem = CreateCompatibleDC(dc);
+    SelectObject(g_mem, CreateCompatibleBitmap(dc, w, h));
+    ReleaseDC(g_hwnd, dc);
+    g_w = w; g_h = h; g_open = 1; g_closed = 0;
+    SetForegroundWindow(g_hwnd);
+    gfx_clear(g_bg); gfx_pump();
+    g_last = GetTickCount();
+}
+static void gfx_circle(int x, int y, int r, COLORREF c) {
+    HBRUSH b = CreateSolidBrush(c);
+    HGDIOBJ ob = SelectObject(g_mem, b), op = SelectObject(g_mem, GetStockObject(NULL_PEN));
+    Ellipse(g_mem, x - r, y - r, x + r + 1, y + r + 1);
+    SelectObject(g_mem, ob); SelectObject(g_mem, op); DeleteObject(b);
+}
+static void gfx_box(int x, int y, int w, int h, COLORREF c) {
+    HBRUSH b = CreateSolidBrush(c); RECT r = {x, y, x + w, y + h};
+    FillRect(g_mem, &r, b); DeleteObject(b);
+}
+static void gfx_line(int x1, int y1, int x2, int y2, COLORREF c, int t) {
+    HPEN p = CreatePen(PS_SOLID, t, c); HGDIOBJ op = SelectObject(g_mem, p);
+    MoveToEx(g_mem, x1, y1, NULL); LineTo(g_mem, x2, y2);
+    SelectObject(g_mem, op); DeleteObject(p);
+}
+static void gfx_label(int x, int y, const char *s, COLORREF c, int size) {
+    HFONT f = CreateFontW(-size, 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, ANTIALIASED_QUALITY, 0, L"Segoe UI");
+    HGDIOBJ of = SelectObject(g_mem, f);
+    SetBkMode(g_mem, TRANSPARENT); SetTextColor(g_mem, c);
+    wchar_t ws[1024]; int n = MultiByteToWideChar(CP_UTF8, 0, s, -1, ws, 1024);
+    if (n > 0) TextOutW(g_mem, x, y, ws, n - 1);
+    SelectObject(g_mem, of); DeleteObject(f);
+}
+static int gfx_show(void) {
+    if (g_closed) return 0;
+    InvalidateRect(g_hwnd, NULL, FALSE); UpdateWindow(g_hwnd);
+    gfx_pump();
+    DWORD now = GetTickCount(), el = now - g_last;
+    if (el < 16) Sleep(16 - el);
+    g_last = GetTickCount();
+    gfx_pump();
+    g_click_frame = g_click; g_click = 0;
+    return !g_closed;
+}
+static int gfx_key(const char *nom, int ligne) {
+    int vk = 0; char low[16]; size_t i = 0;
+    for (; nom[i] && i < 15; i++) low[i] = (char)tolower((unsigned char)nom[i]);
+    low[i] = 0;
+    if (!strcmp(low, "left")) vk = VK_LEFT; else if (!strcmp(low, "right")) vk = VK_RIGHT;
+    else if (!strcmp(low, "up")) vk = VK_UP; else if (!strcmp(low, "down")) vk = VK_DOWN;
+    else if (!strcmp(low, "space")) vk = VK_SPACE; else if (!strcmp(low, "enter")) vk = VK_RETURN;
+    else if (!strcmp(low, "escape")) vk = VK_ESCAPE; else if (!strcmp(low, "shift")) vk = VK_SHIFT;
+    else if (strlen(low) == 1 && isalpha((unsigned char)low[0])) vk = toupper((unsigned char)low[0]);
+    else if (strlen(low) == 1 && isdigit((unsigned char)low[0])) vk = low[0];
+    else erreur(ligne, "unknown key '%s' (try \"left\", \"right\", \"up\", \"down\", \"space\", \"enter\", or a letter like \"a\")", nom);
+    if (GetForegroundWindow() != g_hwnd) return 0;
+    return (GetAsyncKeyState(vk) & 0x8000) != 0;
+}
+static void gfx_wait(double s) { DWORD end = GetTickCount() + (DWORD)(s * 1000); while (GetTickCount() < end && !g_closed) { gfx_pump(); Sleep(10); } }
+static void gfx_finish(void) { if (g_open) while (gfx_show()) { } }
+
+#elif defined(LMC_HEADLESS)
+/* test build: no screen, runs a few frames */
+static int g_frames;
+static void gfx_window(int w, int h, const char *t) { (void)t; g_w = w; g_h = h; g_open = 1; const char *e = getenv("LMC_FRAMES"); g_frames = e ? atoi(e) : 3; printf("[window %dx%d]\n", w, h); }
+static void gfx_clear(COLORREF c) { (void)c; }
+static void gfx_circle(int x, int y, int r, COLORREF c) { (void)c; if (getenv("LMC_TRACE")) printf("[circle %d %d %d]\n", x, y, r); }
+static void gfx_box(int x, int y, int w, int h, COLORREF c) { (void)c; if (getenv("LMC_TRACE")) printf("[box %d %d %d %d]\n", x, y, w, h); }
+static void gfx_line(int a, int b, int c2, int d, COLORREF c, int t) { (void)a; (void)b; (void)c2; (void)d; (void)c; (void)t; }
+static void gfx_label(int x, int y, const char *s, COLORREF c, int size) { (void)c; (void)size; if (getenv("LMC_TRACE")) printf("[label %d %d %s]\n", x, y, s); }
+static int gfx_show(void) { if (g_frames-- <= 0) { g_closed = 1; return 0; } g_click_frame = 0; return 1; }
+static int gfx_key(const char *nom, int ligne) { (void)ligne; const char *k = getenv("LMC_KEY"); return k && !strcmp(k, nom); }
+static void gfx_wait(double s) { (void)s; }
+static void gfx_finish(void) { }
+
+#else
+static void gfx_pas_dispo(void) { erreur(0, "games (window, circle, box...) need lmc.exe on Windows"); }
+static void gfx_window(int w, int h, const char *t) { (void)w; (void)h; (void)t; gfx_pas_dispo(); }
+static void gfx_clear(COLORREF c) { (void)c; gfx_pas_dispo(); }
+static void gfx_circle(int x, int y, int r, COLORREF c) { (void)x; (void)y; (void)r; (void)c; gfx_pas_dispo(); }
+static void gfx_box(int x, int y, int w, int h, COLORREF c) { (void)x; (void)y; (void)w; (void)h; (void)c; gfx_pas_dispo(); }
+static void gfx_line(int a, int b, int c2, int d, COLORREF c, int t) { (void)a; (void)b; (void)c2; (void)d; (void)c; (void)t; gfx_pas_dispo(); }
+static void gfx_label(int x, int y, const char *s, COLORREF c, int size) { (void)x; (void)y; (void)s; (void)c; (void)size; gfx_pas_dispo(); }
+static int gfx_show(void) { gfx_pas_dispo(); return 0; }
+static int gfx_key(const char *nom, int ligne) { (void)nom; (void)ligne; gfx_pas_dispo(); return 0; }
+static void gfx_wait(double s) { (void)s; }
+static void gfx_finish(void) { }
+#endif
+
+static void besoin_fenetre(int ligne) {
+    if (!g_open) erreur(ligne, "open a window first, for example: window(800, 600, \"My game\")");
+}
+
 /* ───────────── Interpréteur ───────────── */
 enum { ST_OK, ST_RETOUR, ST_ARRET, ST_CONTINUE };
 static Valeur valeur_retour;
@@ -626,6 +796,17 @@ static int executer(Node *n, Env *e) {
             if (s == ST_RETOUR) return s;
         }
         return ST_OK;
+    case N_IMAGE: {
+        besoin_fenetre(n->line);
+        while (!g_closed) {
+            gfx_clear(g_bg);
+            int s = executer_bloc(n->b, e);
+            if (s == ST_ARRET) break;
+            if (s == ST_RETOUR) return s;
+            if (!gfx_show()) break;
+        }
+        return ST_OK;
+    }
     case N_REPETER: {
         long fois = (long)nombre_de(evaluer(n->a, e), n->line);
         for (long i = 0; i < fois; i++) {
@@ -791,7 +972,9 @@ static Valeur evaluer(Node *n, Env *e) {
 static const char *NATIVES[] = {
     "length", "text", "number", "add", "remove", "random", "round", "sqrt",
     "abs", "max", "min", "sum", "upper", "lower", "split", "join",
-    "contains", "reverse", "sort", "type", NULL
+    "contains", "reverse", "sort", "type",
+    "window", "background", "clear", "circle", "box", "line", "label", "show",
+    "key", "mouse_x", "mouse_y", "clicked", "distance", "wait", "width", "height", "touching", NULL
 };
 
 static void nb_args(const char *nom, int n, int mini, int maxi, int ligne) {
@@ -936,6 +1119,53 @@ static Valeur native(int id, Valeur *a, int n, int l) {
         return V_lst(li);
     }
     case 19: nb_args(nom, n, 1, 1, l); return V_txt((char *)nom_type(a[0]));
+    /* ── games ── */
+    case 20: { /* window(width, height, title) */
+        nb_args(nom, n, 2, 3, l);
+        if (g_open) erreur(l, "the window is already open");
+        int w = (int)nombre_de(a[0], l), h = (int)nombre_de(a[1], l);
+        if (w < 100 || h < 100 || w > 4000 || h > 4000) erreur(l, "window size must be between 100 and 4000");
+        gfx_window(w, h, n == 3 ? en_texte(a[2]) : "LMC game");
+        return V_rien();
+    }
+    case 21: nb_args(nom, n, 1, 1, l); g_bg = couleur(texte_arg(nom, a[0], l), l); return V_rien();
+    case 22: nb_args(nom, n, 0, 1, l); besoin_fenetre(l); gfx_clear(n ? couleur(texte_arg(nom, a[0], l), l) : g_bg); return V_rien();
+    case 23: /* circle(x, y, radius, color) */
+        nb_args(nom, n, 3, 4, l); besoin_fenetre(l);
+        gfx_circle((int)nombre_de(a[0], l), (int)nombre_de(a[1], l), (int)nombre_de(a[2], l), n == 4 ? couleur(texte_arg(nom, a[3], l), l) : RGB(255, 255, 255));
+        return V_rien();
+    case 24: /* box(x, y, width, height, color) */
+        nb_args(nom, n, 4, 5, l); besoin_fenetre(l);
+        gfx_box((int)nombre_de(a[0], l), (int)nombre_de(a[1], l), (int)nombre_de(a[2], l), (int)nombre_de(a[3], l), n == 5 ? couleur(texte_arg(nom, a[4], l), l) : RGB(255, 255, 255));
+        return V_rien();
+    case 25: /* line(x1, y1, x2, y2, color, thickness) */
+        nb_args(nom, n, 4, 6, l); besoin_fenetre(l);
+        gfx_line((int)nombre_de(a[0], l), (int)nombre_de(a[1], l), (int)nombre_de(a[2], l), (int)nombre_de(a[3], l),
+                 n >= 5 ? couleur(texte_arg(nom, a[4], l), l) : RGB(255, 255, 255), n == 6 ? (int)nombre_de(a[5], l) : 3);
+        return V_rien();
+    case 26: /* label(x, y, text, color, size) */
+        nb_args(nom, n, 3, 5, l); besoin_fenetre(l);
+        gfx_label((int)nombre_de(a[0], l), (int)nombre_de(a[1], l), en_texte(a[2]),
+                  n >= 4 ? couleur(texte_arg(nom, a[3], l), l) : RGB(255, 255, 255), n == 5 ? (int)nombre_de(a[4], l) : 28);
+        return V_rien();
+    case 27: nb_args(nom, n, 0, 0, l); besoin_fenetre(l); return V_bool(gfx_show());
+    case 28: nb_args(nom, n, 1, 1, l); besoin_fenetre(l); return V_bool(gfx_key(texte_arg(nom, a[0], l), l));
+    case 29: nb_args(nom, n, 0, 0, l); return V_num(g_mx);
+    case 30: nb_args(nom, n, 0, 0, l); return V_num(g_my);
+    case 31: nb_args(nom, n, 0, 0, l); return V_bool(g_click_frame);
+    case 32: { /* distance(x1, y1, x2, y2) */
+        nb_args(nom, n, 4, 4, l);
+        double dx = nombre_de(a[0], l) - nombre_de(a[2], l), dy = nombre_de(a[1], l) - nombre_de(a[3], l);
+        return V_num(sqrt(dx * dx + dy * dy));
+    }
+    case 33: nb_args(nom, n, 1, 1, l); gfx_wait(nombre_de(a[0], l)); return V_rien();
+    case 34: nb_args(nom, n, 0, 0, l); return V_num(g_w);
+    case 35: nb_args(nom, n, 0, 0, l); return V_num(g_h);
+    case 36: { /* touching(x1, y1, r1, x2, y2, r2): do two circles touch? */
+        nb_args(nom, n, 6, 6, l);
+        double dx = nombre_de(a[0], l) - nombre_de(a[3], l), dy = nombre_de(a[1], l) - nombre_de(a[4], l);
+        return V_bool(sqrt(dx * dx + dy * dy) < nombre_de(a[2], l) + nombre_de(a[5], l));
+    }
     }
     return V_rien();
 }
@@ -1033,6 +1263,7 @@ int main(int argc, char **argv) {
     Node *prog = programme();
     executer_bloc(prog, globales);
     fflush(stdout);
+    gfx_finish();
     pause_si_double_clic();
     return 0;
 }

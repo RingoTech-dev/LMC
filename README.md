@@ -32,6 +32,46 @@ One file. No install. No Python. Just **double-click** it.
 | [Linux](https://github.com/RingoTech-dev/LMC/releases/latest/download/lmc-linux) / [macOS](https://github.com/RingoTech-dev/LMC/releases/latest/download/lmc-macos) | Run `chmod +x` on the file, then `./lmc-linux hello.lmc` |
 | [All releases](https://github.com/RingoTech-dev/LMC/releases) | |
 
+## 🎮 Make games
+
+LMC can open a window and make real games. No library to install, no setup:
+
+```
+window(800, 600, "My game")
+background("navy")
+x = 400
+
+every frame do
+    if key("left") then x = x - 8 end
+    if key("right") then x = x + 8 end
+    circle(x, 300, 40, "gold")
+    label(20, 20, "Use the arrow keys!", "white")
+end
+```
+
+`every frame do … end` is the game loop: everything inside runs 60 times per second, and the screen is cleared and redrawn for you. Close the window to stop (or use `stop`).
+
+| I want to… | I write… |
+|---|---|
+| Open a window | `window(800, 600, "Title")` |
+| Set the background color | `background("navy")` |
+| Draw a circle | `circle(x, y, radius, "red")` |
+| Draw a rectangle | `box(x, y, width, height, "blue")` |
+| Draw a line | `line(x1, y1, x2, y2, "white", thickness)` |
+| Write text | `label(x, y, "Score: " + score, "white", size)` |
+| Is a key held down? | `key("left")` · `key("space")` · `key("a")` |
+| Mouse position | `mouse_x()` · `mouse_y()` |
+| Was the mouse clicked? | `clicked()` |
+| Do two circles touch? | `touching(x1, y1, r1, x2, y2, r2)` |
+| Distance between two points | `distance(x1, y1, x2, y2)` |
+| Pause | `wait(0.5)` |
+
+**Colors:** red, green, blue, yellow, orange, purple, pink, white, black, gray, navy, sky, brown, lime, gold, cyan, dark, or any `"#ff8800"`.
+
+**Try the example games:** [`examples/game_catch.lmc`](examples/game_catch.lmc) (catch the falling stars) and [`examples/game_paint.lmc`](examples/game_paint.lmc) (a ball that follows your mouse). Drag one onto `lmc.exe`.
+
+> Games work in `lmc.exe` on Windows.
+
 ## The whole language on one page
 
 | I want to… | I write… |
@@ -72,6 +112,8 @@ Error line 7: missing 'end' to close the block
 - `examples/conditions_loops.lmc` — if, for, while, FizzBuzz
 - `examples/functions_lists.lmc` — functions and lists
 - `examples/guess.lmc` — guess-the-number game
+- `examples/game_catch.lmc` — 🎮 catch the falling stars (window game)
+- `examples/game_paint.lmc` — 🎮 a magic ball that follows your mouse
 
 ## For developers
 

@@ -13,7 +13,7 @@ MOTS_CLES = {
     "print", "ask", "if", "then", "else", "end", "while",
     "do", "for", "each", "in", "from", "to", "step", "function",
     "return", "and", "or", "not", "true", "false", "nothing", "stop",
-    "continue", "is", "write", "repeat", "times",
+    "continue", "is", "write", "repeat", "times", "every", "frame",
 }
 
 
@@ -173,6 +173,8 @@ class Analyseur:
             return ("ask", l, nom, question)
         if self.mot("if"):
             return self.instr_si()
+        if self.mot("every"):
+            raise ErreurLMC("games (every frame, window, circle...) need lmc.exe on Windows", l)
         if self.mot("while"):
             self.avancer()
             cond = self.expression()
@@ -482,6 +484,10 @@ def _type(v):
     return "function"
 
 
+def _jeu(*a):
+    raise ErreurLMC("games (window, circle, box...) need lmc.exe on Windows")
+
+
 FONCTIONS_NATIVES = {
     "length": len,
     "text": en_texte,
@@ -504,6 +510,10 @@ FONCTIONS_NATIVES = {
     "sort": sorted,
     "keys": lambda d: list(d.keys()),
     "type": _type,
+    **{n: _jeu for n in ["window", "background", "clear", "circle", "box", "line", "label", "show",
+                         "key", "mouse_x", "mouse_y", "clicked", "wait", "width", "height"]},
+    "distance": lambda x1, y1, x2, y2: ((x1 - x2) ** 2 + (y1 - y2) ** 2) ** 0.5,
+    "touching": lambda x1, y1, r1, x2, y2, r2: ((x1 - x2) ** 2 + (y1 - y2) ** 2) ** 0.5 < r1 + r2,
 }
 
 
