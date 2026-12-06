@@ -1,0 +1,97 @@
+{
+  "name": "lmc",
+  "displayName": "LMC - Plain English Programming",
+  "description": "Syntax colors, snippets and a ▶ button to run LMC programs (.lmc)",
+  "version": "2.0.0",
+  "publisher": "lmc",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.70.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets"
+  ],
+  "activationEvents": [
+    "onLanguage:lmc",
+    "onCommand:lmc.executer"
+  ],
+  "main": "./extension.js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/RingoTech-dev/LMC"
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "lmc",
+        "aliases": [
+          "LMC",
+          "lmc"
+        ],
+        "extensions": [
+          ".lmc"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "lmc",
+        "scopeName": "source.lmc",
+        "path": "./syntaxes/lmc.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "lmc",
+        "path": "./snippets/lmc.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "lmc.executer",
+        "title": "LMC: Run program",
+        "icon": "$(play)"
+      }
+    ],
+    "menus": {
+      "editor/title/run": [
+        {
+          "command": "lmc.executer",
+          "when": "editorLangId == lmc",
+          "group": "navigation"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "lmc.executer",
+          "when": "editorLangId == lmc",
+          "group": "navigation"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "lmc.executer",
+        "key": "f5",
+        "when": "editorLangId == lmc"
+      }
+    ],
+    "configuration": {
+      "title": "LMC",
+      "properties": {
+        "lmc.python": {
+          "type": "string",
+          "default": "",
+          "description": "Python command to use (empty = automatic: py on Windows, python3 elsewhere)."
+        },
+        "lmc.chemin": {
+          "type": "string",
+          "default": "",
+          "description": "Path to lmc.exe (standalone, no Python). Example: C:\\LMC\\lmc.exe. Empty = use lmc.exe bundled in the extension, otherwise Python."
+        }
+      }
+    }
+  }
+}
