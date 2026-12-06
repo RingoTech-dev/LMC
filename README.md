@@ -28,9 +28,12 @@ One file. No install. No Python. Just **double-click** it.
 
 | Other downloads | |
 |---|---|
+| [**Everything in one ZIP (LMC-all.zip)**](https://github.com/RingoTech-dev/LMC/releases/latest/download/LMC-all.zip) | Windows, macOS, Linux, VS Code extension and examples |
 | [VS Code extension (lmc-vscode.vsix)](https://github.com/RingoTech-dev/LMC/releases/latest/download/lmc-vscode.vsix) | Colors, snippets and a ▶ Run button. lmc.exe is included. Install with **Extensions → ··· → Install from VSIX...** |
 | [Linux](https://github.com/RingoTech-dev/LMC/releases/latest/download/lmc-linux) / [macOS](https://github.com/RingoTech-dev/LMC/releases/latest/download/lmc-macos) | Run `chmod +x` on the file, then `./lmc-linux hello.lmc` |
 | [All releases](https://github.com/RingoTech-dev/LMC/releases) | |
+
+The green **Code → Download ZIP** button also includes `lmc.exe`, `lmc-macos` and `lmc-linux`.
 
 ## The whole language on one page
 
