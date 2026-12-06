@@ -1,0 +1,65 @@
+{
+  "name": "LMC",
+  "scopeName": "source.lmc",
+  "patterns": [
+    {
+      "name": "comment.line.number-sign.lmc",
+      "match": "#.*$"
+    },
+    {
+      "name": "string.quoted.double.lmc",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.lmc",
+          "match": "\\\\."
+        }
+      ]
+    },
+    {
+      "name": "string.quoted.single.lmc",
+      "begin": "'",
+      "end": "'"
+    },
+    {
+      "name": "constant.numeric.lmc",
+      "match": "\\b\\d+(\\.\\d+)?\\b"
+    },
+    {
+      "name": "keyword.control.lmc",
+      "match": "(?<![\\p{L}_])(if|then|else|end|while|do|for|each|in|from|to|step|repeat|times|return|stop|continue)(?![\\p{L}\\d_])"
+    },
+    {
+      "match": "(?<![\\p{L}_])(function)\\s+([\\p{L}_][\\p{L}\\d_]*)",
+      "captures": {
+        "1": {
+          "name": "storage.type.function.lmc"
+        },
+        "2": {
+          "name": "entity.name.function.lmc"
+        }
+      }
+    },
+    {
+      "name": "support.function.builtin.lmc",
+      "match": "(?<![\\p{L}_])(print|write|ask)(?![\\p{L}\\d_])"
+    },
+    {
+      "name": "keyword.operator.logical.lmc",
+      "match": "(?<![\\p{L}_])(and|or|not|is)(?![\\p{L}\\d_])"
+    },
+    {
+      "name": "constant.language.lmc",
+      "match": "(?<![\\p{L}_])(true|false|nothing)(?![\\p{L}\\d_])"
+    },
+    {
+      "name": "support.function.lmc",
+      "match": "(?<![\\p{L}_])(length|text|number|add|remove|random|round|sqrt|abs|max|min|sum|upper|lower|split|join|contains|reverse|sort|type)(?=\\s*\\()"
+    },
+    {
+      "name": "keyword.operator.lmc",
+      "match": "==|!=|<=|>=|[+\\-*/%<>=]"
+    }
+  ]
+}
