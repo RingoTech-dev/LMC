@@ -78,29 +78,5 @@
       "end"
     ],
     "description": "Make a function"
-  },
-  "game": {
-    "prefix": "game",
-    "body": [
-      "window(800, 600, \"${1:My game}\")",
-      "background(\"navy\")",
-      "x = 400",
-      "",
-      "every frame do",
-      "\tif key(\"left\") then x = x - 8 end",
-      "\tif key(\"right\") then x = x + 8 end",
-      "\tcircle(x, 300, 30, \"gold\")$0",
-      "end"
-    ],
-    "description": "Start a game"
-  },
-  "every frame": {
-    "prefix": "every",
-    "body": [
-      "every frame do",
-      "\t$0",
-      "end"
-    ],
-    "description": "Game loop"
   }
 }
