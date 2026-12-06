@@ -69,7 +69,7 @@ jobs:
             | **lmc-vscode.vsix** | VS Code extension (colors, snippets, ▶ Run). lmc.exe is included. |
             | lmc-linux / lmc-macos | Linux / macOS (run `chmod +x` on the file first) |
 
-            Double-click **lmc.exe** to open the menu: try the built-in examples, type code line by line, or run your own `.lmc` file.
-            You can also drag a `.lmc` file onto `lmc.exe`.
+            Double-click **lmc.exe** to type code line by line (type `quit` to exit).
+            Drag a `.lmc` file onto `lmc.exe` to run it.
 
             Windows may show a blue "Windows protected your PC" screen the first time: click **More info → Run anyway**.
