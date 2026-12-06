@@ -52,7 +52,7 @@
     ]
   ],
   "indentationRules": {
-    "increaseIndentPattern": "^\\s*(if\\b.*\\bthen|else\\b.*|while\\b.*\\bdo|for\\b.*\\bdo|repeat\\b.*\\btimes|function\\b.*)\\s*$",
+    "increaseIndentPattern": "^\\s*(if\\b.*\\bthen|else\\b.*|while\\b.*\\bdo|for\\b.*\\bdo|repeat\\b.*\\btimes|every\\s+frame\\s+do|function\\b.*)\\s*$",
     "decreaseIndentPattern": "^\\s*(end|else)\\b"
   }
 }

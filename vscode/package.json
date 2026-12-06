@@ -2,7 +2,7 @@
   "name": "lmc",
   "displayName": "LMC - Plain English Programming",
   "description": "Syntax colors, snippets and a ▶ button to run LMC programs (.lmc)",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "publisher": "lmc",
   "license": "MIT",
   "engines": {
