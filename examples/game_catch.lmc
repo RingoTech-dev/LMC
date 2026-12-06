@@ -1,0 +1,49 @@
+# CATCH THE STARS
+# Move with the LEFT and RIGHT arrow keys. Don't miss 3 stars!
+
+window(800, 600, "Catch the stars")
+background("navy")
+
+player = 400
+star_x = random(30, 770)
+star_y = 0
+speed = 4
+score = 0
+lives = 3
+
+every frame do
+    # move the player
+    if key("left") then player = player - 9 end
+    if key("right") then player = player + 9 end
+    if player < 60 then player = 60 end
+    if player > 740 then player = 740 end
+
+    # the star falls
+    star_y = star_y + speed
+
+    # caught it?
+    if star_y > 545 and star_y < 580 and star_x > player - 65 and star_x < player + 65 then
+        score = score + 1
+        speed = speed + 0.4
+        star_x = random(30, 770)
+        star_y = 0
+    end
+
+    # missed it?
+    if star_y > 610 then
+        lives = lives - 1
+        star_x = random(30, 770)
+        star_y = 0
+    end
+    if lives == 0 then stop end
+
+    # draw everything
+    circle(star_x, star_y, 16, "gold")
+    box(player - 60, 560, 120, 18, "orange")
+    label(20, 15, "Score: " + score, "white")
+    label(650, 15, "Lives: " + lives, "pink")
+end
+
+clear("black")
+label(250, 230, "GAME OVER", "red", 72)
+label(320, 330, "Score: " + score, "white", 40)
