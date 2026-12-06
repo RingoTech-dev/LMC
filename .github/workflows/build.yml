@@ -25,7 +25,7 @@ jobs:
       - name: Compile (Windows)
         if: runner.os == 'Windows'
         shell: bash
-        run: gcc -O2 -static -o lmc.exe lmc.c -lm
+        run: gcc -O2 -static -o lmc.exe lmc.c -lm -lgdi32 -luser32
       - name: Compile (Linux / macOS)
         if: runner.os != 'Windows'
         run: cc -O2 -o ${{ matrix.file }} lmc.c -lm
@@ -56,11 +56,16 @@ jobs:
           npx --yes @vscode/vsce package --allow-missing-repository --skip-license -o ../dist/lmc-vscode.vsix
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.1.0
-          name: LMC 2.1.0
+          tag_name: v2.2.0
+          name: LMC 2.2.0 - now with games
           make_latest: true
           files: dist/*
           body: |
+            ## New: make games! 🎮
+
+            Open a window, draw shapes, use the keyboard and mouse, with a simple `every frame do ... end` game loop.
+            See "Make games" in the README and try `examples/game_catch.lmc`.
+
             ## Download
 
             | File | For |
