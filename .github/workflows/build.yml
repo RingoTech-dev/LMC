@@ -2,7 +2,11 @@ name: Build LMC
 
 on:
   push:
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -10,11 +14,11 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            fichier: lmc.exe
+            file: lmc.exe
           - os: ubuntu-latest
-            fichier: lmc
+            file: lmc-linux
           - os: macos-latest
-            fichier: lmc
+            file: lmc-macos
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -22,13 +26,50 @@ jobs:
         if: runner.os == 'Windows'
         shell: bash
         run: gcc -O2 -static -o lmc.exe lmc.c -lm
-      - name: Compile (Linux / Mac)
+      - name: Compile (Linux / macOS)
         if: runner.os != 'Windows'
-        run: cc -O2 -o lmc lmc.c -lm
+        run: cc -O2 -o ${{ matrix.file }} lmc.c -lm
       - name: Test
         shell: bash
-        run: ./${{ matrix.fichier }} examples/conditions_loops.lmc
+        run: ./${{ matrix.file }} examples/conditions_loops.lmc
       - uses: actions/upload-artifact@v4
         with:
           name: lmc-${{ runner.os }}
-          path: ${{ matrix.fichier }}
+          path: ${{ matrix.file }}
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Package the VS Code extension (with lmc.exe inside)
+        run: |
+          rm -f vscode/*.vsix
+          mkdir -p vscode/bin
+          cp dist/lmc.exe vscode/bin/lmc.exe
+          cp lmc.py vscode/lmc.py
+          cd vscode
+          npx --yes @vscode/vsce package --allow-missing-repository --skip-license -o ../dist/lmc-vscode.vsix
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v2.1.0
+          name: LMC 2.1.0
+          make_latest: true
+          files: dist/*
+          body: |
+            ## Download
+
+            | File | For |
+            |---|---|
+            | **lmc.exe** | Windows: just download and double-click. No install, no Python. |
+            | **lmc-vscode.vsix** | VS Code extension (colors, snippets, ▶ Run). lmc.exe is included. |
+            | lmc-linux / lmc-macos | Linux / macOS (run `chmod +x` on the file first) |
+
+            Double-click **lmc.exe** to open the menu: try the built-in examples, type code line by line, or run your own `.lmc` file.
+            You can also drag a `.lmc` file onto `lmc.exe`.
+
+            Windows may show a blue "Windows protected your PC" screen the first time: click **More info → Run anyway**.
