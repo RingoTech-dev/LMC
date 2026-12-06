@@ -1,0 +1,17 @@
+# Game: guess the number
+secret = random(1, 100)
+tries = 0
+print "I picked a number between 1 and 100."
+
+while true do
+    ask n "Your guess?"
+    tries = tries + 1
+    if n < secret then
+        print "Higher!"
+    else if n > secret then
+        print "Lower!"
+    else
+        print "Well done! Found in", tries, "tries."
+        stop
+    end
+end

@@ -1,0 +1,9 @@
+# My first LMC program
+print "Hello!"
+
+ask name "What's your name?"
+print "Hi " + name
+
+repeat 3 times
+    print "I'm learning LMC!"
+end

@@ -1,0 +1,29 @@
+# Functions
+function square(x)
+    return x * x
+end
+
+function factorial(n)
+    if n <= 1 then
+        return 1
+    end
+    return n * factorial(n - 1)
+end
+
+print "square of 7 =", square(7)
+print "10! =", factorial(10)
+
+# Lists
+fruits = ["apple", "banana", "orange"]
+add(fruits, "kiwi")
+print "Fruits:", fruits
+print "Number of fruits:", length(fruits)
+print "First fruit:", fruits[0]
+
+for each f in fruits do
+    print "- " + upper(f)
+end
+
+grades = [12, 18, 9, 15]
+print "Average:", sum(grades) / length(grades)
+print "Sorted:", sort(grades)

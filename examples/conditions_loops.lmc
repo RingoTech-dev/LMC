@@ -1,0 +1,39 @@
+# Conditions
+grade = 14
+if grade >= 16 then
+    print "Excellent"
+else if grade >= 10 then
+    print "Passed"
+else
+    print "Failed"
+end
+
+# For loop
+for i from 1 to 5 do
+    print i, "x 3 =", i * 3
+end
+
+# Countdown with a step
+for i from 10 to 0 step -2 do
+    print i
+end
+
+# While loop
+n = 1
+while n < 100 do
+    n = n * 2
+end
+print "First power of 2 above 100:", n
+
+# FizzBuzz
+for i from 1 to 15 do
+    if i % 15 is 0 then
+        print "FizzBuzz"
+    else if i % 3 is 0 then
+        print "Fizz"
+    else if i % 5 is 0 then
+        print "Buzz"
+    else
+        print i
+    end
+end
