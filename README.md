@@ -18,8 +18,8 @@ end
 One file. No install. No Python. Just **double-click** it.
 
 1. Click the link above to download **lmc.exe**
-2. Double-click **lmc.exe**: a menu opens
-3. Try the built-in examples, type code line by line, or run your own `.lmc` file
+2. Double-click **lmc.exe**: type your code line by line (type `quit` to exit)
+3. Or drag a `.lmc` file onto **lmc.exe** to run it
 
 > Windows may show a blue "Windows protected your PC" screen the first time.
 > Click **More info → Run anyway**. LMC is open source: you can read every line in `lmc.c`.
