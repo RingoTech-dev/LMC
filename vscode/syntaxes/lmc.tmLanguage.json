@@ -28,7 +28,7 @@
     },
     {
       "name": "keyword.control.lmc",
-      "match": "(?<![\\p{L}_])(if|then|else|end|while|do|for|each|in|from|to|step|repeat|times|every|frame|return|stop|continue)(?![\\p{L}\\d_])"
+      "match": "(?<![\\p{L}_])(if|then|else|end|while|do|for|each|in|from|to|step|repeat|times|return|stop|continue)(?![\\p{L}\\d_])"
     },
     {
       "match": "(?<![\\p{L}_])(function)\\s+([\\p{L}_][\\p{L}\\d_]*)",
@@ -55,7 +55,7 @@
     },
     {
       "name": "support.function.lmc",
-      "match": "(?<![\\p{L}_])(length|text|number|add|remove|random|round|sqrt|abs|max|min|sum|upper|lower|split|join|contains|reverse|sort|type|window|background|clear|circle|box|line|label|show|key|mouse_x|mouse_y|clicked|distance|wait|width|height|touching)(?=\\s*\\()"
+      "match": "(?<![\\p{L}_])(length|text|number|add|remove|random|round|sqrt|abs|max|min|sum|upper|lower|split|join|contains|reverse|sort|type)(?=\\s*\\()"
     },
     {
       "name": "keyword.operator.lmc",
